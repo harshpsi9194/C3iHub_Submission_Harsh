@@ -1,0 +1,7 @@
+checkpoint : checkpoints/model.pt
+split      : val (400 docs)
+loss       : 0.1604   (perplexity 1.174)
+fact     acc :  68.7%   (1587/2311)
+rule     acc :  15.2%   (257/1696)
+agree    acc :  23.3%   (654/2805)
+(4s)

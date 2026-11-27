@@ -16,9 +16,11 @@ def load_model(path="checkpoints/model.pt"):
     c = ck["config"]
     cfg = GPTConfig(vocab_size=c["vocab_size"], block_size=c["block_size"], n_layer=c["n_layer"],
                     n_head=c["n_head"], n_embd=c["n_embd"], window=c["window"],
-                    local_layers=tuple(c["local_layers"]), dropout=c["dropout"])
+                    local_layers=tuple(c["local_layers"]), dropout=c["dropout"], 
+                    rope_base=c["rope_base"])
     model = GPT(cfg)
     model.load_state_dict(ck["model"])
+    model.eval()
     return model
 
 
