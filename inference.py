@@ -8,7 +8,7 @@ from tokenizer import Tokenizer
 
 
 def load_tokenizer(data_dir="data"):
-    return Tokenizer.from_corpus(os.path.join(data_dir, "train.txt"))
+    return Tokenizer.from_json(os.path.join(data_dir, "vocab.json"))
 
 
 def load_model(path="checkpoints/model.pt"):
