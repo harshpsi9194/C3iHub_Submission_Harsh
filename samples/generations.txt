@@ -1,0 +1,48 @@
+PROMPT (tail): ...pella ka riddo . ask kor
+  expected   : idu ; mu hunt
+  model says : kor kor kor sopa
+
+PROMPT (tail): ...ask lome
+  expected   : ren ; ask tesk
+  model says : lome lome lome lome
+
+PROMPT (tail): ...boura mu dosk . ask sebo
+  expected   : mara ; map n4
+  model says : sebo sebo sebo sebo
+
+PROMPT (tail): ...ask kor
+  expected   : idu ; ka tavo
+  model says : kor kor kor sopa
+
+PROMPT (tail): ...pella ka tavo . ask kor
+  expected   : idu ; ka wesi
+  model says : kor wesi wesi wesi
+
+PROMPT (tail): ...kilna ka brin . ask veln
+  expected   : sheth ; ask dun
+  model says : veln veln . hunt
+
+PROMPT (tail): ...ask thal
+  expected   : sheth ; map n4
+  model says : ask ask ask ask
+
+PROMPT (tail): ...sevro ka jaxu . ask thal
+  expected   : sheth ; ask veln
+  model says : ask ask ask ask
+
+PROMPT (tail): ...ask veln
+  expected   : sheth ; ask thal
+  model says : veln veln veln veln
+
+PROMPT (tail): ...kilno ka tavo . ask miv
+  expected   : sheth ; ask qira
+  model says : miv ; ; ;
+
+PROMPT (tail): ...ask kor
+  expected   : idu ; mu quim
+  model says : kor kor kor sopa
+
+PROMPT (tail): ...ask qira
+  expected   : gliv ; map n4
+  model says : qira qira qira qira
+
