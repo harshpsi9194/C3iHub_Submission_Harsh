@@ -126,5 +126,52 @@ Comparing `logs/rope_base_v1_before.txt` vs `logs/rope_base_v1_after.txt` (witho
 | `agree acc` | `23.3%` (`654/2805`) | `37.1%` (`1040/2805`) |
 | Runtime | `4s` | `4s` |
 
+---
+
+## Step 4: Fix Non-Causal Local Attention Mask in `model.py` and Retrain
+
+### Symptom
+1. During the original training run (`logs/train_log.txt`), `val_loss` collapsed unrealistically to `0.0000` by step 200, even though Veltrian contains genuinely unpredictable tokens (e.g., random nouns, verb stems, and segment transitions).
+2. Even after fixing all inference-time issues in `inference.py` (Steps 1–3), the shipped checkpoint `checkpoints/model.pt` achieved low teacher-forced loss (`0.1502`) when given full documents, yet failed on prefix-only next-token prediction (`fact 73.0%`, `rule 23.1%`, `agree 37.1%` in `logs/rope_base_v1_after.txt`).
+
+### Root Cause
+In `model.py` (`build_mask`, lines 27–36), `local_layers=(1, 3)` used `window=16`, which hit the branch:
+```python
+local = (i - j).abs() < window
+return local
+```
+Because `local` was returned without `& causal`, every position `i` in layers 1 and 3 could attend to up to `window - 1 = 15` **future** tokens (`j > i`). A mask check on row `1` (`logs/causal_mask_v1_before.txt`) confirmed `[True, True, True, True]` instead of `[True, True, False, False]`.
+
+During parallel teacher-forced training and validation, the model bypassed learning Veltrian by peeking at `x[t+1] = y[t]` through layers 1 and 3. At autoregressive/prefix-only evaluation (`benchmark.py`, `inference.py`), future tokens do not exist, causing accuracy to drop sharply. Because this corrupted the learned weights, a retrain was required after fixing the mask.
+
+### Fix Applied
+1. In `model.py` (`build_mask`, line 36):
+   - **Before:**
+     ```python
+     return local
+     ```
+   - **After:**
+     ```python
+     return local & causal
+     ```
+   - Verified mask check (`logs/causal_mask_v1_after.txt`): `[True, True, False, False]`.
+2. Retrained for 1,000 steps (`checkpoints/causal_mask_v1.pt`, logged in `logs/causal_mask_v1_train.txt`):
+   - `val_loss` converged smoothly to `0.8449` at step 1000 (`195.4s` elapsed) instead of collapsing to `0.0000`.
+
+### Measured Result
+Comparing `logs/rope_base_v1_after.txt` (`checkpoints/model.pt`, trained with leaky mask) vs `logs/causal_mask_v1_benchmark.txt` (`checkpoints/causal_mask_v1.pt`, retrained with causal local mask):
+
+| Metric | Before (`checkpoints/model.pt`) | After (`checkpoints/causal_mask_v1.pt`) |
+|---|---|---|
+| Loss | `0.1502` | `1.1506` |
+| Perplexity | `1.162` | `3.160` |
+| `fact acc` | `73.0%` (`1686/2311`) | `100.0%` (`2311/2311`) |
+| `rule acc` | `23.1%` (`391/1696`) | `100.0%` (`1696/1696`) |
+| `agree acc` | `37.1%` (`1040/2805`) | `100.0%` (`2805/2805`) |
+| Runtime | `4s` | `4s` |
+
+Teacher-forced loss is higher (`1.1506` vs `0.1502`) because the model can no longer cheat by reading future tokens, while all three deterministic/grammatical prefix-only tasks jump to **100.0%**.
+
+
 
 

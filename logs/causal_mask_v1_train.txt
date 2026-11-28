@@ -1,0 +1,61 @@
+step     0 | lr 1.00e-05 | val_loss 67.6700 | elapsed    0.5s
+step     0 | train_loss 65.4481
+step    20 | train_loss 43.4701
+step    40 | train_loss 10.5381
+step    60 | train_loss 4.1229
+step    80 | train_loss 2.0570
+step   100 | lr 1.00e-03 | val_loss 1.0643 | elapsed   22.1s
+step   100 | train_loss 1.4554
+step   120 | train_loss 1.2020
+step   140 | train_loss 1.0871
+step   160 | train_loss 1.0491
+step   180 | train_loss 1.0365
+step   200 | lr 9.73e-04 | val_loss 0.8663 | elapsed   38.9s
+step   200 | train_loss 1.0716
+step   220 | train_loss 1.0312
+step   240 | train_loss 1.0101
+step   260 | train_loss 0.9290
+step   280 | train_loss 0.9390
+step   300 | lr 8.95e-04 | val_loss 0.8678 | elapsed   58.4s
+step   300 | train_loss 0.9806
+step   320 | train_loss 0.9247
+step   340 | train_loss 0.9195
+step   360 | train_loss 0.9084
+step   380 | train_loss 0.9640
+step   400 | lr 7.75e-04 | val_loss 0.8609 | elapsed   80.5s
+step   400 | train_loss 0.8654
+step   420 | train_loss 0.9205
+step   440 | train_loss 0.8763
+step   460 | train_loss 0.9340
+step   480 | train_loss 0.8423
+step   500 | lr 6.28e-04 | val_loss 0.8545 | elapsed   99.9s
+step   500 | train_loss 0.8804
+step   520 | train_loss 0.9069
+step   540 | train_loss 0.8999
+step   560 | train_loss 0.8546
+step   580 | train_loss 0.8664
+step   600 | lr 4.72e-04 | val_loss 0.8501 | elapsed  118.5s
+step   600 | train_loss 0.8879
+step   620 | train_loss 0.8597
+step   640 | train_loss 0.8678
+step   660 | train_loss 0.8617
+step   680 | train_loss 0.9067
+step   700 | lr 3.25e-04 | val_loss 0.8483 | elapsed  139.0s
+step   700 | train_loss 0.8049
+step   720 | train_loss 0.8324
+step   740 | train_loss 0.8884
+step   760 | train_loss 0.8995
+step   780 | train_loss 0.9089
+step   800 | lr 2.05e-04 | val_loss 0.8478 | elapsed  157.8s
+step   800 | train_loss 0.8321
+step   820 | train_loss 0.8032
+step   840 | train_loss 0.8499
+step   860 | train_loss 0.8564
+step   880 | train_loss 0.8478
+step   900 | lr 1.27e-04 | val_loss 0.8451 | elapsed  176.7s
+step   900 | train_loss 0.8700
+step   920 | train_loss 0.8844
+step   940 | train_loss 0.8899
+step   960 | train_loss 0.8764
+step   980 | train_loss 0.8461
+step  1000 | lr 1.00e-04 | val_loss 0.8449 | elapsed  195.4s

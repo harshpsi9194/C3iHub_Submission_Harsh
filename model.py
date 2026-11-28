@@ -33,7 +33,7 @@ def build_mask(T, window, device):
         return causal
     # local band: only look at tokens that are close to the current position
     local = (i - j).abs() < window
-    return local
+    return local & causal
 
 
 def rope_cache(T, head_dim, base, device):
