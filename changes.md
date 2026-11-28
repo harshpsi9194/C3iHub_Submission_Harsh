@@ -172,6 +172,89 @@ Comparing `logs/rope_base_v1_after.txt` (`checkpoints/model.pt`, trained with le
 
 Teacher-forced loss is higher (`1.1506` vs `0.1502`) because the model can no longer cheat by reading future tokens, while all three deterministic/grammatical prefix-only tasks jump to **100.0%**.
 
+---
+
+## Step 5: Ignore `<pad>` Tokens in Training and Validation Loss (`train.py`) and Retrain
+
+### Symptom
+1. In Step 4 (`logs/causal_mask_v1_train.txt`), `train.py` reported `val_loss = 0.8449` at step 1000, whereas `benchmark.py` on the same checkpoint (`logs/causal_mask_v1_benchmark.txt`) reported `loss = 1.1506`.
+2. Roughly 27% of target positions in every padded 120-token batch were `<pad>` (`pad_id = 0`), wasting loss and gradient updates on predicting padding after `<eos>` and diluting the logged validation loss.
+
+### Root Cause
+`load_docs` in `train.py` right-pads each sequence to `block_size = 120` with `tok.pad_id` (`0`), while both `evaluate()` and the training step called `F.cross_entropy(...)` without `ignore_index=tok.pad_id` (using PyTorch's default `-100`), and `evaluate()` divided total loss by `y.numel()` instead of the count of non-pad targets.
+
+### Fix Applied
+1. In `train.py` (`evaluate`, lines 36–49):
+   - **Before:**
+     ```python
+     def evaluate(model, data, bs=64):
+         ...
+             tot += F.cross_entropy(logits.reshape(-1, logits.size(-1)), y.reshape(-1), reduction="sum").item()
+             n += y.numel()
+     ```
+   - **After:**
+     ```python
+     def evaluate(model, data, bs=64, pad_id=0):
+         ...
+             tot += F.cross_entropy(
+                 logits.reshape(-1, logits.size(-1)), y.reshape(-1),
+                 ignore_index=pad_id, reduction="sum",
+             ).item()
+             n += (y != pad_id).sum().item()
+     ```
+2. Passed `pad_id=tok.pad_id` in `evaluate(model, val, pad_id=tok.pad_id)` (line 84) and `ignore_index=tok.pad_id` in the training step's `F.cross_entropy(...)` (line 92).
+3. Retrained for 1,000 steps (`checkpoints/pad_mask_v1.pt`, logged in `logs/pad_mask_v1_train.txt`, `176.4s` elapsed).
+
+### Measured Result
+Comparing `logs/causal_mask_v1_benchmark.txt` (`checkpoints/causal_mask_v1.pt`) vs `logs/pad_mask_v1_benchmark.txt` (`checkpoints/pad_mask_v1.pt`):
+
+| Metric | Before (`causal_mask_v1.pt`) | After (`pad_mask_v1.pt`) |
+|---|---|---|
+| Train-script `val_loss` (step 1000) | `0.8449` (pad-diluted) | `1.1505` (real tokens only) |
+| Benchmark Loss | `1.1506` | `1.1505` |
+| Perplexity | `3.160` | `3.160` |
+| `fact acc` | `100.0%` (`2311/2311`) | `100.0%` (`2311/2311`) |
+| `rule acc` | `100.0%` (`1696/1696`) | `100.0%` (`1696/1696`) |
+| `agree acc` | `100.0%` (`2805/2805`) | `100.0%` (`2805/2805`) |
+| Runtime | `4s` | `4s` |
+
+`train.py` validation loss (`1.1505`) now matches `benchmark.py` (`1.1505`) directly, and the model no longer wastes gradient updates predicting `<pad>`.
+
+---
+
+## Step 6: Initialize Tied Token Embeddings with $\mathcal{N}(0, 0.02)$ (`model.py`) and Retrain
+
+### Symptom
+In `logs/pad_mask_v1_train.txt`, step-0 loss started extraordinarily high (`val_loss 91.2235`, `train_loss 86.4244`) compared to the uniform vocabulary baseline ($\ln(73) \approx 4.29$), spending roughly the first 80 warmup steps shrinking initial logit magnitudes before effectively learning Veltrian structure.
+
+### Root Cause
+`GPT` in `model.py` left `self.tok_emb` at PyTorch's default `nn.Embedding` initialization ($\mathcal{N}(0, 1)$) and tied `self.head.weight = self.tok_emb.weight`. With `n_embd = 96` and normalized `ln_f(x)` activations, initial logits had standard deviation $\approx \sqrt{96} \approx 9.8$, inflating step-0 cross-entropy loss to ~86–91.
+
+### Fix Applied
+1. In `model.py` (`GPT.__init__`, line 106):
+   ```python
+   self.head.weight = self.tok_emb.weight           # weight tying
+   nn.init.normal_(self.tok_emb.weight, mean=0.0, std=0.02)
+   ```
+2. Retrained for 1,000 steps (`checkpoints/pad_mask_embed_init002_v1.pt`, logged in `logs/pad_mask_embed_init002_v1_train.txt`, `189.4s` elapsed).
+
+### Measured Result
+Comparing `logs/pad_mask_v1_benchmark.txt` (`checkpoints/pad_mask_v1.pt`) vs `logs/pad_mask_embed_init002_v1_benchmark.txt` (`checkpoints/pad_mask_embed_init002_v1.pt`):
+
+| Metric | Before (`pad_mask_v1.pt`) | After (`pad_mask_embed_init002_v1.pt`) |
+|---|---|---|
+| Step-0 `train_loss` / `val_loss` | `86.4244` / `91.2235` | `4.3197` / `4.3242` |
+| Step-400 `val_loss` | `1.1693` | `1.1527` |
+| Final Loss | `1.1505` | `1.1452` |
+| Perplexity | `3.160` | `3.143` |
+| `fact acc` | `100.0%` (`2311/2311`) | `100.0%` (`2311/2311`) |
+| `rule acc` | `100.0%` (`1696/1696`) | `100.0%` (`1696/1696`) |
+| `agree acc` | `100.0%` (`2805/2805`) | `100.0%` (`2805/2805`) |
+| Runtime | `4s` | `4s` |
+
+Step-0 loss started right at the expected random-guessing floor (`~4.32` vs $\ln(73) \approx 4.29$), converged faster, and reached the lowest validation loss (`1.1452`, perplexity `3.143`) while maintaining **100.0%** on `fact`, `rule`, and `agree`.
+
+
 
 
 

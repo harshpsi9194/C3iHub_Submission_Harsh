@@ -14,7 +14,7 @@ from tokenizer import Tokenizer
 
 # Model configuration used for the shipped checkpoint
 CONFIG = dict(block_size=120, n_layer=4, n_head=4, n_embd=96, window=16,
-              local_layers=(1, 3), dropout=0.1, rope_base=10000.0)
+              local_layers=(), dropout=0.1, rope_base=10000.0)
 
 
 def load_docs(path, tok, block_size):
