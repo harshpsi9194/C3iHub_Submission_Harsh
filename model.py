@@ -103,6 +103,7 @@ class GPT(nn.Module):
         self.ln_f = nn.LayerNorm(cfg.n_embd)
         self.head = nn.Linear(cfg.n_embd, cfg.vocab_size, bias=False)
         self.head.weight = self.tok_emb.weight           # weight tying
+        nn.init.normal_(self.tok_emb.weight, mean=0.0, std=0.02)
         self.drop = nn.Dropout(cfg.dropout)
 
     def forward(self, idx):

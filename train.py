@@ -33,15 +33,18 @@ def lr_at(step, total, base_lr, warmup=100):
 
 
 @torch.no_grad()
-def evaluate(model, data, bs=64):
+def evaluate(model, data, bs=64, pad_id=0):
     model.eval()
     tot, n = 0.0, 0
     for i in range(0, len(data), bs):
         b = data[i:i + bs]
         x, y = b[:, :-1], b[:, 1:]
         logits = model(x)
-        tot += F.cross_entropy(logits.reshape(-1, logits.size(-1)), y.reshape(-1), reduction="sum").item()
-        n += y.numel()
+        tot += F.cross_entropy(
+            logits.reshape(-1, logits.size(-1)), y.reshape(-1),
+            ignore_index=pad_id, reduction="sum",
+        ).item()
+        n += (y != pad_id).sum().item()
     model.train()
     return tot / n
 
@@ -78,7 +81,7 @@ def main():
         for g in opt.param_groups:
             g["lr"] = lr
         if step % 100 == 0:
-            vl = evaluate(model, val)
+            vl = evaluate(model, val, pad_id=tok.pad_id)
             msg = f"step {step:5d} | lr {lr:.2e} | val_loss {vl:.4f} | elapsed {time.time()-t0:6.1f}s"
             print(msg); logf.write(msg + "\n"); logf.flush()
         if step == a.steps:
@@ -86,7 +89,7 @@ def main():
         b = train[torch.randint(len(train), (a.batch,))]
         x, y = b[:, :-1], b[:, 1:]
         logits = model(x)
-        loss = F.cross_entropy(logits.reshape(-1, logits.size(-1)), y.reshape(-1))
+        loss = F.cross_entropy(logits.reshape(-1, logits.size(-1)), y.reshape(-1), ignore_index=tok.pad_id)
         opt.zero_grad(set_to_none=True)
         loss.backward()
         torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)

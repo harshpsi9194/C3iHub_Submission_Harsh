@@ -1,0 +1,7 @@
+checkpoint : checkpoints/pad_mask_embed_init002_v1.pt
+split      : val (400 docs)
+loss       : 1.1452   (perplexity 3.143)
+fact     acc : 100.0%   (2311/2311)
+rule     acc : 100.0%   (1696/1696)
+agree    acc : 100.0%   (2805/2805)
+(4s)
